@@ -1,0 +1,25 @@
+name: OLX lands watcher
+on:
+  schedule:
+    - cron: "0 * * * *"   # every hour
+  workflow_dispatch:       # lets you run it by hand
+permissions:
+  contents: write
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install playwright requests && playwright install --with-deps chromium
+      - run: python olx_lands_watcher.py
+        env:
+          LAND_TELEGRAM_BOT_TOKEN: ${{ secrets.LAND_TELEGRAM_BOT_TOKEN }}
+          LAND_TELEGRAM_CHAT_ID: ${{ secrets.LAND_TELEGRAM_CHAT_ID }}
+      - name: Save seen ads
+        run: |
+          git config user.name "bot"; git config user.email "bot@users.noreply.github.com"
+          git add seen_lands.db lands.csv
+          git commit -m "update seen lands" || echo "nothing new"
+          git pull --rebase && git push
